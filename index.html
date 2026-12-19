@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>rd5_tyt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Экран авторизации -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <h2>💬 rd5_tyt</h2>
+    <div class="tabs">
+      <button id="tabLogin" class="tab active">Вход</button>
+      <button id="tabRegister" class="tab">Регистрация</button>
+    </div>
+    <input id="authNick" placeholder="Ник">
+    <input id="authPass" type="password" placeholder="Пароль">
+    <button id="authSubmit" class="btn-primary">Войти</button>
+    <div id="authError" class="error"></div>
+  </div>
+</div>
+
+<!-- Основной интерфейс -->
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="me">
+        <img id="myAvatar" class="avatar" src="" alt="">
+        <span id="myNick"></span>
+      </div>
+      <button id="logoutBtn" title="Выйти">⎋</button>
+    </div>
+
+    <div class="section-title">Контакты</div>
+    <div id="contactsList" class="list"></div>
+    <div class="add-row">
+      <input id="addContactInput" placeholder="Ник для добавления">
+      <button id="addContactBtn">+</button>
+    </div>
+
+    <div class="section-title">Группы</div>
+    <div id="groupsList" class="list"></div>
+    <div class="add-row">
+      <input id="newGroupInput" placeholder="Название группы">
+      <button id="createGroupBtn">+</button>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <div class="chat-header">
+      document.title = 'rd5_tyt';
+    </div>
+    <div id="messages" class="messages"></div>
+    <div class="input-area">
+      <label class="attach-btn" title="Прикрепить файл">
+        📎
+        <input type="file" id="fileInput" hidden>
+      </label>
+      <input id="msgInput" placeholder="Написать сообщение..." disabled>
+      <button id="sendBtn" disabled>➤</button>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
