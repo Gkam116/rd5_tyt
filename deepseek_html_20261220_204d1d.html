@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rd5_tyt — чат</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #eef1f7; height: 100vh; color: #1f2937;
+  }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* Setup */
+  #setup {
+    height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: #fff; border-radius: 16px; padding: 28px; width: 100%;
+    max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,.15);
+  }
+  .card h1 { font-size: 22px; text-align: center; margin-bottom: 6px; }
+  .card .sub { font-size: 13px; color: #6b7280; text-align: center; margin-bottom: 20px; }
+  label { display: block; font-size: 12px; color: #6b7280; font-weight: 600;
+          margin: 12px 0 6px; }
+  input {
+    width: 100%; padding: 11px 13px; border: 1px solid #d1d5db; border-radius: 9px;
+    font-size: 14px; outline: none;
+  }
+  input:focus { border-color: #667eea; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .btn {
+    padding: 11px 16px; border: none; border-radius: 9px;
+    background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;
+    font-weight: 600; font-size: 14px;
+  }
+  .btn-secondary {
+    padding: 11px 14px; border: 1px solid #d1d5db; border-radius: 9px;
+    background: #fff; color: #374151; font-weight: 600; font-size: 14px;
+  }
+  .btn-full { width: 100%; margin-top: 18px; }
+  .hint { font-size: 12px; color: #9ca3af; margin-top: 10px; text-align: center;
+          line-height: 1.5; }
+
+  /* Chat */
+  #chat { height: 100vh; display: flex; flex-direction: column; max-width: 900px;
+          margin: 0 auto; background: #fff; }
+  .head {
+    padding: 12px 16px; border-bottom: 1px solid #e5e7eb;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .head .title { flex: 1; min-width: 0; }
+  .head .room { font-weight: 700; font-size: 15px; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis; }
+  .head .me { font-size: 12px; color: #6b7280; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%;
+                background: #f59e0b; flex-shrink: 0; }
+  .status-dot.on { background: #10b981; }
+  .head button { border: none; background: #f3f4f6; border-radius: 8px;
+                 padding: 7px 11px; font-size: 12px; font-weight: 600; color: #374151; }
+
+  .messages {
+    flex: 1; overflow-y: auto; padding: 16px; background: #fafbfc;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .messages:empty::before {
+    content: 'Пока пусто. Напишите сообщение или передайте другу код комнаты.';
+    color: #9ca3af; font-size: 13px; text-align: center; margin: auto;
+  }
+  .m { max-width: 78%; padding: 8px 12px; border-radius: 14px;
+       font-size: 14px; line-height: 1.4; word-wrap: break-word; }
+  .m.me { align-self: flex-end;
+          background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+  .m.other { align-self: flex-start; background: #fff;
+             border: 1px solid #e5e7eb; }
+  .m .nick { font-size: 11px; font-weight: 700; opacity: .75;
+             display: block; margin-bottom: 2px; }
+  .m .time { font-size: 10px; opacity: .65; display: block;
+             margin-top: 4px; text-align: right; }
+  .m img { max-width: 100%; border-radius: 8px; display: block;
+           margin-top: 4px; cursor: pointer; }
+
+  .compose {
+    padding: 10px 14px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .compose input[type=text] {
+    flex: 1; padding: 10px 14px; border-radius: 22px;
+    border: 1px solid #d1d5db; font-size: 14px;
+  }
+  .compose label.attach { font-size: 22px; cursor: pointer; user-select: none; }
+  .compose button {
+    width: 42px; height: 42px; border: none; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; font-size: 16px; flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- Экран входа -->
+<div id="setup">
+  <div class="card">
+    <h1>💬 rd5_tyt</h1>
+    <div class="sub">Один HTML-файл. Никаких серверов.</div>
+
+    <label>Ваш ник</label>
+    <input id="inNick" placeholder="Например: Аня" maxlength="30" autocomplete="off">
+
+    <label>Комната (код)</label>
+    <div class="row">
+      <input id="inRoom" placeholder="anna-ivan-8472" maxlength="60" autocomplete="off">
+      <button class="btn-secondary" id="genRoom" title="Случайный код">🎲</button>
+    </div>
+
+    <button class="btn btn-full" id="joinBtn">Войти в чат</button>
+
+    <div class="hint">
+      Отправьте другу этот же файл (или ссылку) и скажите код комнаты —
+      вы окажетесь в одном чате. Используйте длинный код, чтобы никто посторонний не угадал.
+    </div>
+  </div>
+</div>
+
+<!-- Чат -->
+<div id="chat" class="hidden">
+  <div class="head">
+    <span class="status-dot" id="statusDot" title="Соединение"></span>
+    <div class="title">
+      <div class="room" id="roomLabel"></div>
+      <div class="me" id="meLabel"></div>
+    </div>
+    <button id="changeBtn">Сменить</button>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="compose">
+    <label class="attach">📎<input type="file" id="fileInput" accept="image/*" hidden></label>
+    <input type="text" id="msgInput" placeholder="Сообщение..." maxlength="500">
+    <button id="sendBtn">➤</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const LS = {
+    get: k => localStorage.getItem('rd5_' + k),
+    set: (k, v) => localStorage.setItem('rd5_' + k, v)
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => { const d = document.createElement('div');
+                     d.textContent = s == null ? '' : s; return d.innerHTML; };
+
+  const state = {
+    nick: LS.get('nick') || '',
+    room: LS.get('room') || '',
+    uid: LS.get('uid') || null,
+    ws: null,
+    seen: new Set()
+  };
+  if (!state.uid) {
+    state.uid = 'u' + Math.random().toString(36).slice(2, 10);
+    LS.set('uid', state.uid);
+  }
+
+  function showSetup() {
+    if (state.ws) { try { state.ws.close(); } catch(e){} state.ws = null; }
+    $('chat').classList.add('hidden');
+    $('setup').classList.remove('hidden');
+    $('inNick').value = state.nick;
+    $('inRoom').value = state.room;
+    $('inNick').focus();
+  }
+
+  function showChat() {
+    $('setup').classList.add('hidden');
+    $('chat').classList.remove('hidden');
+    $('roomLabel').textContent = '#' + state.room;
+    $('meLabel').textContent = 'Вы: ' + state.nick;
+    $('messages').innerHTML = '';
+    state.seen.clear();
+    $('msgInput').focus();
+  }
+
+  function sanitizeRoom(s) {
+    return (s || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
+  }
+
+  $('genRoom').onclick = () => {
+    const words = ['alpha','beta','gamma','delta','nova','kite','rock','leaf','wave','sun'];
+    const a = words[Math.floor(Math.random()*words.length)];
+    const b = words[Math.floor(Math.random()*words.length)];
+    const n = Math.floor(Math.random()*9000) + 1000;
+    $('inRoom').value = a + '-' + b + '-' + n;
+  };
+
+  $('joinBtn').onclick = join;
+  $('changeBtn').onclick = showSetup;
+
+  function join() {
+    const nick = $('inNick').value.trim();
+    const room = sanitizeRoom($('inRoom').value);
+    if (!nick) return alert('Введите ник');
+    if (room.length < 4) return alert('Код комнаты — минимум 4 символа (латиница, цифры, _ -)');
+    state.nick = nick;
+    state.room = room;
+    LS.set('nick', nick);
+    LS.set('room', room);
+    showChat();
+    connect();
+  }
+
+  function connect() {
+    if (state.ws) { try { state.ws.close(); } catch(e){} }
+    setStatus(false);
+
+    const url = 'wss://ntfy.sh/' + encodeURIComponent(state.room) + '/ws?since=12h';
+    let ws;
+    try { ws = new WebSocket(url); }
+    catch(e) { setTimeout(connect, 3000); return; }
+    state.ws = ws;
+
+    ws.onopen = () => setStatus(true);
+    ws.onclose = () => {
+      setStatus(false);
+      setTimeout(() => { if (state.ws === ws) connect(); }, 3000);
+    };
+    ws.onerror = () => {};
+    ws.onmessage = ev => {
+      let e;
+      try { e = JSON.parse(ev.data); } catch(_) { return; }
+      if (e.event !== 'message') return;
+      handleIncoming(e);
+    };
+  }
+
+  function setStatus(on) { $('statusDot').classList.toggle('on', on); }
+
+  function handleIncoming(ev) {
+    if (ev.id && state.seen.has(ev.id)) return;
+    if (ev.id) state.seen.add(ev.id);
+
+    let data = null;
+    if (typeof ev.message === 'string') {
+      try { data = JSON.parse(ev.message); } catch(_) { data = null; }
+    }
+    if (!data || typeof data !== 'object') {
+      data = { n: '?', t: ev.message || '',
+               ts: ev.time ? ev.time * 1000 : Date.now() };
+    }
+
+    renderMessage({
+      isMine: !!(data.u && data.u === state.uid),
+      nick: data.n || '?',
+      text: data.t || '',
+      ts: data.ts || Date.now(),
+      attach: ev.attachment || null
+    });
+  }
+
+  function renderMessage({ isMine, nick, text, ts, attach }) {
+    const box = $('messages');
+    const el = document.createElement('div');
+    el.className = 'm ' + (isMine ? 'me' : 'other');
+
+    let html = '';
+    if (!isMine) html += '<span class="nick">' + esc(nick) + '</span>';
+    if (text) html += esc(text);
+    if (attach && attach.url) {
+      html += '<img src="' + esc(attach.url) + '" alt="фото" loading="lazy" ' +
+              'onclick="window.open(this.src,\'_blank\')">';
+    }
+    html += '<span class="time">' + fmtTime(ts) + '</span>';
+    el.innerHTML = html;
+
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function fmtTime(ts) {
+    return new Date(ts).toLocaleTimeString('ru-RU',
+      { hour: '2-digit', minute: '2-digit' });
+  }
+
+  $('sendBtn').onclick = sendText;
+  $('msgInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+  });
+
+  async function sendText() {
+    const inp = $('msgInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+
+    const payload = JSON.stringify({
+      u: state.uid, n: state.nick, t: text, ts: Date.now()
+    });
+
+    try {
+      await fetch('https://ntfy.sh/' + encodeURIComponent(state.room), {
+        method: 'POST',
+        body: payload
+      });
+    } catch(e) {
+      alert('Не удалось отправить: ' + e.message);
+    }
+  }
+
+  $('fileInput').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!file.type.startsWith('image/')) return alert('Можно отправлять только картинки');
+    if (file.size > 10 * 1024 * 1024) return alert('Картинка больше 10 МБ — слишком большая');
+
+    const payload = JSON.stringify({
+      u: state.uid, n: state.nick, t: '', ts: Date.now()
+    });
+    const safeName = file.name.replace(/[^\x20-\x7E]/g, '_');
+
+    try {
+      await fetch('https://ntfy.sh/' + encodeURIComponent(state.room), {
+        method: 'PUT',
+        headers: { 'Filename': safeName, 'Message': payload },
+        body: file
+      });
+    } catch(err) {
+      alert('Не удалось отправить картинку: ' + err.message);
+    }
+  };
+
+  // Старт
+  if (state.nick && state.room) {
+    showChat();
+    connect();
+  } else {
+    showSetup();
+  }
+})();
+</script>
+</body>
+</html>
