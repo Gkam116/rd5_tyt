@@ -5,99 +5,682 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>rd5-tyt</title>
   <style>
-    :root { --bg: #0f172a; --glass: rgba(255,255,255,.12); --text: #fff; }
-    [data-theme="light"] { --bg: #e0e7ff; --glass: rgba(255,255,255,.55); --text: #0f172a; }
-    body { margin:0; font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display:flex; justify-content:center; align-items:center; min-height:100vh; }
-    .app { width: 380px; height: 720px; border-radius: 32px; padding: 16px; display:flex; flex-direction:column; gap:12px; background: var(--glass); backdrop-filter: blur(24px) saturate(180%); border:1px solid rgba(255,255,255,.25); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
-    .glass { background: var(--glass); backdrop-filter: blur(20px); border:1px solid rgba(255,255,255,.25); border-radius: 18px; padding: 10px 14px; }
-    input, button { font: inherit; }
-    input { width:100%; padding:10px; border-radius:12px; border:none; background:rgba(255,255,255,.15); color:var(--text); }
-    button { padding:10px 14px; border-radius:12px; border:none; background:#6366f1; color:#fff; cursor:pointer; }
-    .messages { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
-    .msg { max-width:75%; padding:8px 12px; border-radius:16px; background:rgba(255,255,255,.18); }
-    .msg.me { align-self:flex-end; background:#6366f1; }
-    .hidden { display:none; }
+    * { box-sizing: border-box; }
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e1b4b;
+      --glass-bg: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.28);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.65);
+      --accent: #6366f1;
+      --accent2: #ec4899;
+      --input-bg: rgba(255, 255, 255, 0.12);
+      --msg-bg: rgba(255, 255, 255, 0.16);
+    }
+
+    body[data-theme="light"] {
+      --bg1: #dbeafe;
+      --bg2: #fce7f3;
+      --glass-bg: rgba(255, 255, 255, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.8);
+      --text: #0f172a;
+      --muted: #475569;
+      --input-bg: rgba(255,255,255,0.7);
+      --msg-bg: rgba(255,255,255,0.75);
+    }
+
+    body[data-theme="dark"] {
+      --bg1: #09090b;
+      --bg2: #18181b;
+      --glass-bg: rgba(39, 39, 42, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --input-bg: rgba(255,255,255,0.07);
+      --msg-bg: rgba(255,255,255,0.1);
+    }
+
+    body[data-theme="sunset"] {
+      --bg1: #2b1055;
+      --bg2: #7597de;
+      --glass-bg: rgba(255, 180, 200, 0.18);
+      --glass-border: rgba(255, 220, 235, 0.38);
+      --text: #fff5fa;
+      --muted: rgba(255,230,240,0.75);
+      --input-bg: rgba(255,255,255,0.18);
+      --msg-bg: rgba(255,255,255,0.22);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* Цветные пятна позади стекла, чтобы работал Liquid Glass */
+    .blobs {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.65;
+      animation: float 14s ease-in-out infinite alternate;
+    }
+    .blob.b1 { width: 340px; height: 340px; background: #6366f1; top: -60px; left: -60px; }
+    .blob.b2 { width: 300px; height: 300px; background: #ec4899; bottom: -80px; right: -50px; animation-delay: -4s; }
+    .blob.b3 { width: 240px; height: 240px; background: #06b6d4; top: 40%; left: 55%; animation-delay: -8s; }
+
+    @keyframes float {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(30px, -25px) scale(1.12); }
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 410px;
+      height: min(780px, 96vh);
+      border-radius: 34px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+      overflow: hidden;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 18px;
+      padding: 10px 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ЭКРАН АВТОРИЗАЦИИ */
+    #authView {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px;
+    }
+    #authView h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      letter-spacing: -0.5px;
+    }
+    .subtitle {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      font: inherit;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus { border-color: var(--accent); }
+
+    button {
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.secondary {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--glass-border);
+    }
+    button.small { padding: 7px 10px; font-size: 13px; border-radius: 11px; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+      padding: 0 4px;
+    }
+
+    /* ОСНОВНОЙ ЭКРАН */
+    #appView {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+    }
+    .user-badge {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .user-email {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .demo-tag {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 13px;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 16px;
+      background: var(--msg-bg);
+      border: 1px solid var(--glass-border);
+      word-break: break-word;
+      font-size: 14px;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-color: transparent;
+      color: #fff;
+    }
+    .msg-meta {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-bottom: 2px;
+    }
+
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      font-size: 14px;
+    }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .composer input { flex: 1; }
+    .composer button { width: 46px; padding: 11px 0; }
+
+    select {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 7px 8px;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    option { color: #111; }
   </style>
 </head>
-<body>
-  <div class="app" id="app">
-    <!-- Экран входа -->
-    <div id="auth">
-      <h2>rd5-tyt</h2>
-      <input id="email" placeholder="Email" type="email" />
-      <input id="pass" placeholder="Пароль" type="password" />
-      <button onclick="register()">Регистрация</button>
-      <button onclick="login()">Войти</button>
-    </div>
+<body data-theme="glass">
+  <div class="blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
 
-    <!-- Экран чата -->
-    <div id="chat" class="hidden" style="display:flex;flex-direction:column;gap:8px;height:100%">
-      <div class="glass" style="display:flex;justify-content:space-between;align-items:center">
-        <span id="userEmail"></span>
-        <button onclick="logout()" style="padding:6px 10px">Выйти</button>
+  <div class="stage">
+    <div class="app">
+      <!-- ЭКРАН ВХОДА -->
+      <div id="authView">
+        <h1>rd5-tyt</h1>
+        <p class="subtitle">Мессенджер с Liquid Glass, группами и контактами</p>
+        <input id="emailInput" type="email" placeholder="Email" autocomplete="email" />
+        <input id="passInput" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password" />
+        <div class="row">
+          <button style="flex:1" onclick="handleRegister()">Регистрация</button>
+          <button style="flex:1" class="secondary" onclick="handleLogin()">Войти</button>
+        </div>
+        <div class="status" id="authStatus"></div>
       </div>
-      <div class="messages" id="messages"></div>
-      <div style="display:flex;gap:8px">
-        <input id="msgInput" placeholder="Сообщение..." />
-        <button onclick="send()">→</button>
+
+      <!-- ОСНОВНОЙ ЭКРАН -->
+      <div id="appView" class="hidden">
+        <div class="topbar">
+          <div class="user-badge">
+            <span class="user-email" id="userEmail">—</span>
+            <span class="demo-tag" id="modeTag">Подключение...</span>
+          </div>
+          <div class="row">
+            <select id="themeSelect" onchange="setTheme(this.value)" title="Стиль">
+              <option value="glass">Liquid Glass</option>
+              <option value="dark">Тёмный</option>
+              <option value="light">Светлый</option>
+              <option value="sunset">Закат</option>
+            </select>
+            <button class="small secondary" onclick="handleLogout()">Выйти</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="chat" onclick="switchTab('chat')">Чаты</button>
+          <button class="tab-btn" data-tab="groups" onclick="switchTab('groups')">Группы</button>
+          <button class="tab-btn" data-tab="contacts" onclick="switchTab('contacts')">Контакты</button>
+        </div>
+
+        <!-- Вкладка ЧАТ / ГРУППА -->
+        <div id="tab-chat" class="panel">
+          <div class="row">
+            <select id="roomSelect" style="flex:1" onchange="loadMessages()"></select>
+            <button class="small secondary" onclick="loadMessages()">Обновить</button>
+          </div>
+          <div class="messages" id="messagesList"></div>
+          <div class="composer">
+            <input id="msgInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendMessage()" />
+            <button onclick="sendMessage()">→</button>
+          </div>
+        </div>
+
+        <!-- Вкладка ГРУППЫ -->
+        <div id="tab-groups" class="panel hidden">
+          <div class="row">
+            <input id="groupInput" placeholder="Название группы (например, Друзья)" />
+            <button onclick="createGroup()">+</button>
+          </div>
+          <div class="list" id="groupsList"></div>
+        </div>
+
+        <!-- Вкладка КОНТАКТЫ -->
+        <div id="tab-contacts" class="panel hidden">
+          <div class="row">
+            <input id="contactInput" placeholder="Email или имя контакта" />
+            <button onclick="addContact()">+</button>
+          </div>
+          <div class="list" id="contactsList"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
-    const supabase = createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');
+    // ⚠️ ВСТАВЬ СВОИ КЛЮЧИ SUPABASE СЮДА (Settings -> API)
+    // Если оставить заглушки — включится локальный демо-режим.
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
 
-    window.register = async () => {
-      const { error } = await supabase.auth.signUp({
-        email: email.value, password: pass.value
-      });
-      if (error) return alert(error.message);
-      alert('Готово! Проверь почту (если включено подтверждение).');
-    };
-    window.login = async () => {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.value, password: pass.value
-      });
-      if (error) return alert(error.message);
-      enterChat();
-    };
-    window.logout = async () => { await supabase.auth.signOut(); location.reload(); };
+    const hasSupabase =
+      !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
 
-    async function enterChat() {
-      auth.classList.add('hidden');
-      chat.classList.remove('hidden');
-      const { data: { user } } = await supabase.auth.getUser();
-      userEmail.textContent = user.email;
+    let supabase = null;
+    let currentUser = null;
+    let currentRoom = 'general';
+    let localMessages = [];
+    let groups = JSON.parse(localStorage.getItem('rd5_groups') || '["Общий чат", "Друзья"]');
+    let contacts = JSON.parse(localStorage.getItem('rd5_contacts') || '["support@rd5-tyt.app"]');
 
-      const { data } = await supabase.from('messages').select('*').order('created_at');
-      data?.forEach(render);
-
-      supabase.channel('public:messages')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
-            payload => render(payload.new))
-        .subscribe();
+    if (hasSupabase) {
+      const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm');
+      supabase = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
 
-    function render(m) {
+    // --- ТЕМЫ ---
+    window.setTheme = (theme) => {
+      document.body.setAttribute('data-theme', theme);
+      localStorage.setItem('rd5_theme', theme);
+    };
+    const savedTheme = localStorage.getItem('rd5_theme') || 'glass';
+    document.body.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeSelect').value = savedTheme;
+
+    // --- АВТОРИЗАЦИЯ ---
+    window.handleRegister = async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passInput').value;
+      const status = document.getElementById('authStatus');
+
+      if (!email || password.length < 6) {
+        status.textContent = 'Введи корректный Email и пароль от 6 символов.';
+        return;
+      }
+
+      if (!hasSupabase) {
+        currentUser = { email };
+        enterApp();
+        return;
+      }
+
+      status.textContent = 'Регистрируем...';
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) {
+        status.textContent = error.message;
+      } else {
+        status.textContent = 'Готово! Проверь почту, если включено подтверждение, или войди.';
+      }
+    };
+
+    window.handleLogin = async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passInput').value;
+      const status = document.getElementById('authStatus');
+
+      if (!email || !password) {
+        status.textContent = 'Заполни Email и пароль.';
+        return;
+      }
+
+      if (!hasSupabase) {
+        currentUser = { email };
+        enterApp();
+        return;
+      }
+
+      status.textContent = 'Входим...';
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        status.textContent = error.message;
+      } else {
+        currentUser = data.user;
+        enterApp();
+      }
+    };
+
+    window.handleLogout = async () => {
+      if (hasSupabase) await supabase.auth.signOut();
+      currentUser = null;
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('authStatus').textContent = 'Вы вышли из аккаунта.';
+    };
+
+    function enterApp() {
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userEmail').textContent = currentUser.email;
+      document.getElementById('modeTag').textContent = hasSupabase
+        ? 'Онлайн • Supabase'
+        : 'Демо-режим (локально)';
+
+      renderRooms();
+      renderGroups();
+      renderContacts();
+      loadMessages();
+    }
+
+    // --- ВКЛАДКИ ---
+    window.switchTab = (tab) => {
+      document.querySelectorAll('.tab-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.tab === tab)
+      );
+      ['chat', 'groups', 'contacts'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+    };
+
+    // --- КОМНАТЫ И ГРУППЫ ---
+    function renderRooms() {
+      const select = document.getElementById('roomSelect');
+      select.innerHTML = '';
+      const unique = [...new Set(['general', ...groups])];
+      unique.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g === 'general' ? 'Общий чат' : g;
+        select.appendChild(opt);
+      });
+      select.value = currentRoom;
+    }
+
+    function renderGroups() {
+      const list = document.getElementById('groupsList');
+      list.innerHTML = '';
+      groups.forEach((g, idx) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `<span>${escapeHtml(g)}</span>`;
+        const openBtn = document.createElement('button');
+        openBtn.className = 'small';
+        openBtn.textContent = 'Открыть';
+        openBtn.onclick = () => {
+          currentRoom = g;
+          renderRooms();
+          switchTab('chat');
+          loadMessages();
+        };
+        item.appendChild(openBtn);
+        list.appendChild(item);
+      });
+    }
+
+    window.createGroup = () => {
+      const input = document.getElementById('groupInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!groups.includes(name)) {
+        groups.push(name);
+        localStorage.setItem('rd5_groups', JSON.stringify(groups));
+        renderGroups();
+        renderRooms();
+      }
+      input.value = '';
+    };
+
+    // --- КОНТАКТЫ ---
+    function renderContacts() {
+      const list = document.getElementById('contactsList');
+      list.innerHTML = '';
+      contacts.forEach((c, idx) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `<span>${escapeHtml(c)}</span>`;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'small secondary';
+        delBtn.textContent = 'Удалить';
+        delBtn.onclick = () => {
+          contacts.splice(idx, 1);
+          localStorage.setItem('rd5_contacts', JSON.stringify(contacts));
+          renderContacts();
+        };
+        item.appendChild(delBtn);
+        list.appendChild(item);
+      });
+    }
+
+    window.addContact = () => {
+      const input = document.getElementById('contactInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!contacts.includes(val)) {
+        contacts.push(val);
+        localStorage.setItem('rd5_contacts', JSON.stringify(contacts));
+        renderContacts();
+      }
+      input.value = '';
+    };
+
+    // --- СООБЩЕНИЯ ---
+    window.loadMessages = async () => {
+      currentRoom = document.getElementById('roomSelect').value || 'general';
+      const list = document.getElementById('messagesList');
+      list.innerHTML = '';
+
+      if (!hasSupabase) {
+        const saved = JSON.parse(localStorage.getItem('rd5_msgs_' + currentRoom) || '[]');
+        localMessages = saved;
+        saved.forEach(renderMessage);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('room', currentRoom)
+        .order('created_at', { ascending: true });
+
+      if (!error && data) data.forEach(renderMessage);
+    };
+
+    function renderMessage(m) {
+      const list = document.getElementById('messagesList');
       const div = document.createElement('div');
-      div.className = 'msg' + (m.user_email === userEmail.textContent ? ' me' : '');
-      div.textContent = m.content;
-      messages.appendChild(div);
-      messages.scrollTop = messages.scrollHeight;
+      const isMe = m.user_email === currentUser.email;
+      div.className = 'msg' + (isMe ? ' me' : '');
+      div.innerHTML = `
+        <div class="msg-meta">${escapeHtml(isMe ? 'Ты' : m.user_email)}</div>
+        <div>${escapeHtml(m.content)}</div>
+      `;
+      list.appendChild(div);
+      list.scrollTop = list.scrollHeight;
     }
 
-    window.send = async () => {
-      const content = msgInput.value.trim();
+    window.sendMessage = async () => {
+      const input = document.getElementById('msgInput');
+      const content = input.value.trim();
       if (!content) return;
-      const { data: { user } } = await supabase.auth.getUser();
-      await supabase.from('messages').insert({ content, user_email: user.email });
-      msgInput.value = '';
+      input.value = '';
+
+      const msg = {
+        content,
+        user_email: currentUser.email,
+        room: currentRoom,
+        created_at: new Date().toISOString()
+      };
+
+      if (!hasSupabase) {
+        const saved = JSON.parse(localStorage.getItem('rd5_msgs_' + currentRoom) || '[]');
+        saved.push(msg);
+        localStorage.setItem('rd5_msgs_' + currentRoom, JSON.stringify(saved));
+        renderMessage(msg);
+        return;
+      }
+
+      await supabase.from('messages').insert({
+        content,
+        user_email: currentUser.email,
+        room: currentRoom
+      });
     };
 
-    supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) enterChat();
-    });
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    // --- REALTIME + СТАРТ ---
+    if (hasSupabase) {
+      supabase.auth.onAuthStateChange((_e, session) => {
+        if (session?.user) {
+          currentUser = session.user;
+          enterApp();
+          supabase.channel('room-' + currentRoom)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
+              payload => {
+                if (payload.new.room === currentRoom) renderMessage(payload.new);
+              })
+            .subscribe();
+        }
+      });
+    } else {
+      document.getElementById('authStatus').textContent =
+        'Демо-режим: введи любой email и пароль от 6 символов, чтобы зайти.';
+    }
   </script>
 </body>
 </html>
